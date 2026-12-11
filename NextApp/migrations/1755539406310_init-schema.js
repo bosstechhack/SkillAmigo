@@ -14,10 +14,21 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- =========================
 CREATE TYPE user_role AS ENUM ('user', 'seller', 'admin');
 CREATE TYPE booking_status AS ENUM ('pending', 'confirmed', 'completed', 'cancelled', 'disputed');
-CREATE TYPE transaction_type AS ENUM ('purchase', 'refund', 'withdrawal',earning,commission);
+CREATE TYPE transaction_type AS ENUM ('purchase', 'refund', 'withdrawal', 'earning', 'commission');
 CREATE TYPE chat_sender AS ENUM ('buyer', 'seller', 'ai');
 CREATE TYPE collab_status AS ENUM ('pending', 'active', 'completed');
 CREATE TYPE dispute_status AS ENUM ('open', 'resolved', 'rejected');
+
+-- =========================
+-- 2b. Shared trigger function (used by the reviews trigger below)
+-- =========================
+CREATE OR REPLACE FUNCTION update_timestamp()
+RETURNS TRIGGER AS $$
+BEGIN
+   NEW.updated_at = NOW();
+   RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
 
 -- =========================
 -- 3. Tables
@@ -201,16 +212,20 @@ CREATE TABLE merit_history (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Coin top-up requests, approved or rejected by an admin
+DROP TABLE IF EXISTS coin_requests CASCADE;
+CREATE TABLE coin_requests (
+    request_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    amount DECIMAL(12,2) NOT NULL CHECK (amount > 0),
+    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'cancelled')),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- =========================
 -- 4. Auto Update Triggers
 -- =========================
-CREATE OR REPLACE FUNCTION update_timestamp()
-RETURNS TRIGGER AS $$
-BEGIN
-   NEW.updated_at = NOW();
-   RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
 
 CREATE TRIGGER set_timestamp_users BEFORE UPDATE ON users
 FOR EACH ROW EXECUTE PROCEDURE update_timestamp();
@@ -225,13 +240,17 @@ FOR EACH ROW EXECUTE PROCEDURE update_timestamp();
 CREATE TRIGGER set_timestamp_collaborations BEFORE UPDATE ON collaborations
 FOR EACH ROW EXECUTE PROCEDURE update_timestamp();
 
+CREATE TRIGGER set_timestamp_coin_requests BEFORE UPDATE ON coin_requests
+FOR EACH ROW EXECUTE PROCEDURE update_timestamp();
+
 -- =========================
 -- 5. Indexes
 -- =========================
 CREATE INDEX idx_gigs_category ON gigs(category);
 CREATE INDEX idx_bookings_buyer ON bookings(buyer_id);
 CREATE INDEX idx_bookings_seller ON bookings(seller_id);
-CREATE INDEX idx_transactions_wallet ON transactions(wallet_id);
+CREATE INDEX idx_transactions_user ON transactions(user_id);
+CREATE INDEX idx_coin_requests_user ON coin_requests(user_id);
 CREATE INDEX idx_disputes_booking ON disputes(booking_id);
   `);
 };
@@ -242,7 +261,7 @@ exports.down = (pgm) => {
     DROP TABLE IF EXISTS collaborations CASCADE;
     DROP TABLE IF EXISTS disputes CASCADE;
     DROP TABLE IF EXISTS transactions CASCADE;
-    DROP TABLE IF EXISTS wallets CASCADE;
+    DROP TABLE IF EXISTS coin_requests CASCADE;
     DROP TABLE IF EXISTS chat CASCADE;
     DROP TABLE IF EXISTS bookings CASCADE;
     DROP TABLE IF EXISTS gigs CASCADE;
@@ -256,5 +275,8 @@ exports.down = (pgm) => {
     DROP TYPE IF EXISTS transaction_type CASCADE;
     DROP TYPE IF EXISTS booking_status CASCADE;
     DROP TYPE IF EXISTS user_role CASCADE;
+
+    DROP FUNCTION IF EXISTS update_gig_rating_and_merit() CASCADE;
+    DROP FUNCTION IF EXISTS update_timestamp() CASCADE;
   `);
 };
