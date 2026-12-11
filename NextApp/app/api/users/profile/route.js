@@ -94,9 +94,8 @@ export async function PUT(req) {
     const name = formData.get("name");
     const phone = formData.get("phone");
     const bio = formData.get("bio");
-    const role = formData.get("role");
+    // role is not editable here; a user must not be able to promote themselves
     const profilePictureFile = formData.get("profile_picture_file");
-    console.log(formData);
     
     if (!name || !phone || !bio) {
       return NextResponse.json({ error: "All fields are required" }, { status: 400 });
@@ -123,13 +122,12 @@ export async function PUT(req) {
         name = $1,
         phone = $2,
         bio = $3,
-        role = $4,
-        profile_picture = COALESCE($5, profile_picture),
+        profile_picture = COALESCE($4, profile_picture),
         updated_at = NOW()
-      WHERE user_id = $6
+      WHERE user_id = $5
       RETURNING user_id, name, email, phone, bio, role, profile_picture, merit_credits, is_verified, created_at, updated_at
       `,
-      [name, phone, bio, role, profile_picture, userId]
+      [name, phone, bio, profile_picture, userId]
     );
 
     const updatedUser = result.rows[0];
