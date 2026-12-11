@@ -348,7 +348,7 @@ pip install -r requirements.txt pinecone langchain-pinecone
 
 ### 1. Clone
 ```bash
-git clone https://github.com/bosstechhack/SkillAmigo.git
+git clone https://github.com/sachingiri01/SkillAmigo
 cd SkillAmigo
 ```
 
