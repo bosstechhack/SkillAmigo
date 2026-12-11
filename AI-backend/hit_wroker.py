@@ -3,6 +3,8 @@ from dotenv import load_dotenv
 import os
 load_dotenv()
 BACKEND_API_KEY = os.getenv("BACKEND_URL")
+# Shared secret that lets the Next.js /api/ai-booking route trust calls from this service
+INTERNAL_HEADERS = {"X-Internal-Key": os.getenv("INTERNAL_API_KEY", "")}
 async def hit_chosen_api(chain_result):
     api = chain_result['chosen_api']
     url = api['api_url']
@@ -14,7 +16,7 @@ async def hit_chosen_api(chain_result):
         body['user_id'] = user_id
 
 
-    response =requests.post(url, json=body)
+    response =requests.post(url, json=body, headers=INTERNAL_HEADERS)
     #("api reuslt ",response.json())
     try:
         return response.json()
@@ -56,7 +58,7 @@ async def hit_chosen_api_collab(chain_result):
             #(f"Making request to {url} with body: {body}")
 
             try:
-                response = requests.post(url, json=body, timeout=10)
+                response = requests.post(url, json=body, headers=INTERNAL_HEADERS, timeout=10)
                 try:
                     resp_json = response.json()
                 except Exception:
