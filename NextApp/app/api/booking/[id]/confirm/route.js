@@ -16,59 +16,76 @@ export async function PATCH(req, context) {
 
     const sellerId = session.user.id;
 
-    // Fetch booking
-    const bookingRes = await pool.query(
-      `SELECT buyer_id, coins_paid, status 
-       FROM bookings 
-       WHERE booking_id = $1 AND seller_id = $2`,
-      [bookingId, sellerId]
-    );
+    // All balance and status changes happen in one transaction
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
 
-    if (bookingRes.rowCount === 0) {
-      return NextResponse.json(
-        { error: "Booking not found or unauthorized" },
-        { status: 404 }
+      // Fetch and lock the booking so parallel requests wait for this one
+      const bookingRes = await client.query(
+        `SELECT buyer_id, coins_paid, status 
+         FROM bookings 
+         WHERE booking_id = $1 AND seller_id = $2
+         FOR UPDATE`,
+        [bookingId, sellerId]
       );
-    }
 
-    const { buyer_id, coins_paid, status } = bookingRes.rows[0];
+      if (bookingRes.rowCount === 0) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { error: "Booking not found or unauthorized" },
+          { status: 404 }
+        );
+      }
 
-    if (status !== "pending") {
-      return NextResponse.json(
-        { error: "Booking cannot be confirmed" },
-        { status: 400 }
+      const { buyer_id, coins_paid, status } = bookingRes.rows[0];
+
+      if (status !== "pending") {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { error: "Booking cannot be confirmed" },
+          { status: 400 }
+        );
+      }
+
+      // Deduct coins from buyer
+      const updateRes = await client.query(
+        `UPDATE users 
+         SET balance = balance - $1
+         WHERE user_id = $2 AND balance >= $1
+         RETURNING balance`,
+        [coins_paid, buyer_id]
       );
-    }
 
-    // Deduct coins from buyer
-    const updateRes = await pool.query(
-      `UPDATE users 
-       SET balance = balance - $1
-       WHERE user_id = $2 AND balance >= $1
-       RETURNING balance`,
-      [coins_paid, buyer_id]
-    );
+      if (updateRes.rowCount === 0) {
+        await client.query("ROLLBACK");
+        return NextResponse.json(
+          { error: "Insufficient balance for buyer" },
+          { status: 400 }
+        );
+      }
 
-    if (updateRes.rowCount === 0) {
-      return NextResponse.json(
-        { error: "Insufficient balance for buyer" },
-        { status: 400 }
+      // Update booking status
+      await client.query(
+        `UPDATE bookings SET status = 'confirmed', updated_at = NOW()
+         WHERE booking_id = $1`,
+        [bookingId]
       );
+
+      // Log transaction
+      await client.query(
+        `INSERT INTO transactions (user_id, seller_id, type, amount)
+         VALUES ($1, $2, 'purchase', $3)`,
+        [buyer_id, sellerId, coins_paid]
+      );
+
+      await client.query("COMMIT");
+    } catch (err) {
+      await client.query("ROLLBACK");
+      throw err;
+    } finally {
+      client.release();
     }
-
-    // Update booking status
-    await pool.query(
-      `UPDATE bookings SET status = 'confirmed', updated_at = NOW()
-       WHERE booking_id = $1`,
-      [bookingId]
-    );
-
-    // Log transaction
-    await pool.query(
-      `INSERT INTO transactions (user_id, seller_id, type, amount)
-       VALUES ($1, $2, 'purchase', $3)`,
-      [buyer_id, sellerId, coins_paid]
-    );
 
     return NextResponse.json(
       { success: true, message: "Booking confirmed and amount held" },
