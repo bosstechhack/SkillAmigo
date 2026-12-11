@@ -29,9 +29,14 @@ export async function PATCH(req, context) {
 
     const { buyer_id, seller_id, coins_paid, status } = bookingRes.rows[0];
 
-    if (status === "completed" || status === "cancelled") {
+    // Only the buyer or the seller of this booking may cancel it
+    if (userId !== buyer_id && userId !== seller_id) {
+      return NextResponse.json({ error: "Unauthorized to cancel booking" }, { status: 403 });
+    }
+
+    if (status !== "pending" && status !== "confirmed") {
       return NextResponse.json(
-        { error: "Cannot cancel completed or already cancelled booking" },
+        { error: "Only pending or confirmed bookings can be cancelled" },
         { status: 400 }
       );
     }
@@ -78,7 +83,21 @@ export async function PATCH(req, context) {
       await pool.query(
         `INSERT INTO transactions (user_id, seller_id, type, amount)
        VALUES ($1, $2, 'refund', $3)`,
-        [seller_id, buyer_id, refundAmount]
+        [buyer_id, seller_id, refundAmount]
+      );
+    }
+
+    if (cancelBy === "seller" && status === "confirmed") {
+      // Seller backs out after the buyer paid: refund the buyer in full
+      await pool.query(
+        `UPDATE users SET balance = balance + $1 WHERE user_id = $2`,
+        [coins_paid, buyer_id]
+      );
+
+      await pool.query(
+        `INSERT INTO transactions (user_id, seller_id, type, amount)
+       VALUES ($1, $2, 'refund', $3)`,
+        [buyer_id, seller_id, coins_paid]
       );
     }
 
