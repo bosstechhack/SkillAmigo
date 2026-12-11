@@ -86,14 +86,14 @@ The schema is in `NextApp/migrations/1755539406310_init-schema.js` (node-pg-migr
 | `reviews` | 1 to 5 star reviews of a gig |
 | `transactions` | Ledger rows: `purchase`, `earning`, `commission`, `refund`, `withdrawal` |
 | `disputes` | Disputes raised on a booking |
-| `coin_requests` | Requests to top up coins, approved by an admin (used by the code; not in the migration) |
+| `coin_requests` | Requests to top up coins (`pending`, `approved`, `cancelled`), approved by an admin |
 | `collaborations`, `merit_history` | Read by the dashboards; no route writes to them yet |
 | `chat` | Defined in the schema; not used yet |
 
 Database logic:
 
 - **Rating and merit trigger.** `AFTER INSERT ON reviews`, the function `update_gig_rating_and_merit()` recomputes the gig's average rating and changes the seller's `merit_credits` by `(rating − 3) × √(gig price)`.
-- **Timestamp triggers** keep `updated_at` current on `users`, `gigs`, `bookings`, `reviews` and `collaborations`.
+- **Timestamp triggers** keep `updated_at` current on `users`, `gigs`, `bookings`, `reviews`, `collaborations` and `coin_requests`.
 
 ### Coin economy and booking lifecycle
 
@@ -106,17 +106,19 @@ stateDiagram-v2
     confirmed --> completed: seller PATCH /complete, seller +98%, platform +2%
     pending --> cancelled: PATCH /cancel, no coins move
     confirmed --> cancelled: buyer cancels, buyer refund 90%, seller 8%, platform 2%
+    confirmed --> cancelled: seller cancels, buyer refund 100%
     pending --> disputed: POST /api/disputes
     confirmed --> disputed: POST /api/disputes
     completed --> [*]
     cancelled --> [*]
 ```
 
-- **Create** (`api/booking/route.js`, `api/ai-booking/route.js`): checks the buyer's balance and blocks a second active booking on the same gig. The booking starts as `pending`; no coins move yet.
+- **Create** (`api/booking/route.js`, `api/ai-booking/route.js`): checks the buyer's balance and blocks a second active booking on the same gig. The booking starts as `pending`; no coins move yet. `ai-booking` books for the signed-in user, or, when called by the AI backend without a session, only with a matching `X-Internal-Key` header. It takes the price from the gig, not from the request.
 - **Confirm** (`api/booking/[id]/confirm/route.js`): only the gig's seller. Deducts `coins_paid` from the buyer with `UPDATE … WHERE balance >= $1` and logs a `purchase` transaction.
 - **Complete** (`api/booking/[id]/complete/route.js`): only the seller. Pays the seller 98% and the platform admin account 2%, and logs `earning` and `commission` rows.
-- **Cancel** (`api/booking/[id]/cancel/route.js`): if the buyer cancels a confirmed booking, 8% goes to the seller, 2% to the platform and 90% is refunded.
-- **Coins**: `POST /api/add-coin` creates a top-up request; an admin approves it in `POST /api/update-coin-status`, which credits the balance inside a `BEGIN … COMMIT` transaction. `POST /api/redeem-coins` withdraws inside a transaction with `SELECT … FOR UPDATE`.
+- **Cancel** (`api/booking/[id]/cancel/route.js`): only the booking's buyer or seller, and only while `pending` or `confirmed`. If the buyer cancels a confirmed booking, 8% goes to the seller, 2% to the platform and 90% is refunded. If the seller cancels a confirmed booking, the buyer gets 100% back.
+- **Atomic money moves**: confirm, complete and cancel each run in one `BEGIN … COMMIT` transaction and lock the booking with `SELECT … FOR UPDATE` before checking its status, so a double click or two parallel requests move coins only once, and an error midway rolls everything back.
+- **Coins**: `POST /api/add-coin` creates a top-up request; an admin approves it in `POST /api/update-coin-status`, which credits the balance inside a transaction and only if the request is still `pending`. `POST /api/redeem-coins` withdraws inside a transaction with `SELECT … FOR UPDATE`.
 
 ### Auth
 
@@ -155,10 +157,10 @@ Auth column: **none** = no session check, **session** = any signed-in user, **ow
 | DELETE | `/api/deletegig?id=` | admin | Delete any gig (Postgres only) |
 | GET | `/api/get-cat-list` | none | Distinct gig categories (used by the Collaboration Assistant) |
 | POST | `/api/booking` | session | Create a pending booking |
-| POST | `/api/ai-booking` | none, `user_id` in body | Create a pending booking for the AI agents |
+| POST | `/api/ai-booking` | session, or `X-Internal-Key` from the AI backend | Create a pending booking at the gig's price |
 | PATCH | `/api/booking/[id]/confirm` | owner (seller) | Confirm and take the buyer's coins |
 | PATCH | `/api/booking/[id]/complete` | owner (seller) | Complete and pay out 98% / 2% |
-| PATCH | `/api/booking/[id]/cancel` | session | Cancel, with the penalty split if a buyer cancels a confirmed booking |
+| PATCH | `/api/booking/[id]/cancel` | owner (buyer or seller) | Cancel; penalty split if the buyer cancels a confirmed booking, full refund if the seller does |
 | GET | `/api/my-gig-bookings` | session | Bookings received as a seller |
 | GET | `/api/user-booked-gigs` | session | Bookings made as a buyer |
 | POST | `/api/completion-details` | owner (seller) | Submit or update proof of work on a confirmed booking |
@@ -227,9 +229,9 @@ sequenceDiagram
     API->>LLM: supervisor prompt
     LLM-->>API: {"chosen_worker": "api"}
     API->>LLM: worker prompt with gig list and logged_user_id
-    LLM-->>API: {api_url, body: {gigId, user_id, coin}}
-    API->>Next: POST /api/ai-booking
-    Next->>DB: check balance and duplicates, INSERT booking (pending)
+    LLM-->>API: {api_url, body: {gigId, user_id}}
+    API->>Next: POST /api/ai-booking with X-Internal-Key
+    Next->>DB: read gig price, check balance and duplicates, INSERT booking (pending)
     Next-->>API: {success: true, message: "Booking created"}
     API-->>UI: result shown in chat
     Note over Next,DB: The seller later confirms (coins taken) and completes (98% / 2% payout)
@@ -311,6 +313,7 @@ INDEX_NAME=skillamigo-index
 USER_INDEX=skillamigo-users      # set this: the default "USER_INDEX" is not a valid Pinecone index name (lowercase letters, digits, hyphens only)
 RETREVAL_NAME=retreval-index
 BACKEND_URL=http://localhost:3000/api   # NextApp API base, used to call /ai-booking and /get-cat-list
+INTERNAL_API_KEY=...                    # shared secret sent as X-Internal-Key to /api/ai-booking; must match NextApp
 HUGGIN_FACE_API_KEY=...                 # read by model.py; the Hugging Face models are not used by any agent
 ```
 
@@ -327,6 +330,7 @@ CLOUDINARY_API_KEY=...
 CLOUDINARY_API_SECRET=...
 FASTAPI_URL=http://localhost:8000
 NEXT_PUBLIC_BACKEND_URL=http://localhost:8000
+INTERNAL_API_KEY=...           # same value as in AI-backend/.env; /api/ai-booking rejects AI calls without it
 ```
 
 `requirements.txt` does not list the Pinecone packages. Install them too:
@@ -340,7 +344,7 @@ pip install -r requirements.txt pinecone langchain-pinecone
 
 ### 1. Clone
 ```bash
-git clone https://github.com/sachingiri01/SkillAmigo.git
+git clone https://github.com/bosstechhack/SkillAmigo.git
 cd SkillAmigo
 ```
 
@@ -360,12 +364,18 @@ Seed Pinecone once (optional): `GET http://localhost:8000/rag-upload123098` for 
 cd NextApp
 npm install
 # create NextApp/.env.local (see Environment variables above)
-npm run migrate:up                # needs the migration fixes listed in FIXES.md
+npm run migrate:up                # creates all tables, types, triggers and indexes
 npm run dev
 ```
 Open `http://localhost:3000`. The AI agents are at `/ai-agent`.
 
+`migration.config.js` connects with SSL, as Neon requires. A local PostgreSQL without SSL refuses that connection, so for a local database either enable SSL or run node-pg-migrate directly: `npx node-pg-migrate up -m migrations` with `DATABASE_URL` set.
 
+---
+
+## 🧪 Status
+
+Working prototype. Remaining known issues and planned fixes are tracked in [FIXES.md](FIXES.md).
 
 <br/>
 
