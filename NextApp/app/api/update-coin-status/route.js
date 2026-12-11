@@ -95,18 +95,19 @@ export async function POST(req) {
       await client.query("BEGIN");
 
       // Update the coin_requests table
+      // Only a pending request can change, so the same request is never credited twice
       const queryRequest = `
         UPDATE coin_requests
         SET status = $1,
             updated_at = now()
-        WHERE request_id = $2
+        WHERE request_id = $2 AND status = 'pending'
         RETURNING *
       `;
       const { rows } = await client.query(queryRequest, [dbStatus, requestId]);
 
       if (rows.length === 0) {
         await client.query("ROLLBACK");
-        return NextResponse.json({ success: false, message: "Request not found" }, { status: 404 });
+        return NextResponse.json({ success: false, message: "Request not found or already processed" }, { status: 404 });
       }
 
       const request = rows[0];
