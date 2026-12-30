@@ -7,6 +7,7 @@
 import React, { useState, useEffect } from 'react';
 import { Clock,DollarSign,Menu, X, Bell, User, LogOut, Settings as SettingsIcon, BarChart3, Users, Briefcase, Coins, FileText, ChevronDown, Home, Eye, Check, XCircle, Filter, Calendar, Download, Edit, Trash2, Plus, Search,ArrowUp } from 'lucide-react';
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useSession, signIn, signOut } from "next-auth/react";
 
 
@@ -18,131 +19,19 @@ import {  AlertCircle, CheckCircle} from 'lucide-react';
 interface Dispute {
   dispute_id: string;
   booking_id: string;
-  raised_by: string;
   raised_by_name: string;
+  raised_by_email: string;
+  buyer_name: string;
+  seller_name: string;
+  gig_title: string;
+  coins_paid: string;
   reason: string;
   resolution: string | null;
-  status: 'open' | 'in_progress' | 'resolved' | 'rejected';
+  status: 'open' | 'resolved' | 'rejected';
   created_at: string;
 }
 
-interface DisputeOverview {
-  total_disputes: number;
-  open_disputes: number;
-  resolved_disputes: number;
-  in_progress_disputes: number;
-}
-
-// Dummy Data - Most disputes are unresolved
-const dummyDisputes: Dispute[] = [
-  {
-    dispute_id: 'DIS-001',
-    booking_id: 'BK-2024-4521',
-    raised_by: 'user-123',
-    raised_by_name: 'Sarah Johnson',
-    reason: 'Service was not provided as described. The freelancer did not deliver the website design according to the agreed specifications.',
-    resolution: null,
-    status: 'open',
-    created_at: '2025-10-23T14:30:00Z'
-  },
-  {
-    dispute_id: 'DIS-002',
-    booking_id: 'BK-2024-4498',
-    raised_by: 'user-456',
-    raised_by_name: 'Michael Chen',
-    reason: 'Payment not received after completing the project. All deliverables were submitted on time.',
-    resolution: null,
-    status: 'in_progress',
-    created_at: '2025-10-22T09:15:00Z'
-  },
-  {
-    dispute_id: 'DIS-003',
-    booking_id: 'BK-2024-4467',
-    raised_by: 'user-789',
-    raised_by_name: 'Emily Rodriguez',
-    reason: 'Quality of work does not match the portfolio samples shown. Requesting partial refund.',
-    resolution: null,
-    status: 'open',
-    created_at: '2025-10-21T16:45:00Z'
-  },
-  {
-    dispute_id: 'DIS-004',
-    booking_id: 'BK-2024-4401',
-    raised_by: 'user-234',
-    raised_by_name: 'David Kumar',
-    reason: 'Project deadline was missed by 2 weeks without proper communication or updates.',
-    resolution: null,
-    status: 'in_progress',
-    created_at: '2025-10-20T11:20:00Z'
-  },
-  {
-    dispute_id: 'DIS-005',
-    booking_id: 'BK-2024-4389',
-    raised_by: 'user-567',
-    raised_by_name: 'Jessica Williams',
-    reason: 'Buyer cancelled booking after work was 80% complete and refusing to pay.',
-    resolution: 'After review, 80% of the payment has been released to the seller as per platform policy.',
-    status: 'resolved',
-    created_at: '2025-10-19T13:10:00Z'
-  },
-  {
-    dispute_id: 'DIS-006',
-    booking_id: 'BK-2024-4356',
-    raised_by: 'user-890',
-    raised_by_name: 'Robert Martinez',
-    reason: 'Delivered files are corrupted and unusable. Seller is not responding to messages.',
-    resolution: null,
-    status: 'open',
-    created_at: '2025-10-18T10:05:00Z'
-  },
-  {
-    dispute_id: 'DIS-007',
-    booking_id: 'BK-2024-4334',
-    raised_by: 'user-345',
-    raised_by_name: 'Amanda Foster',
-    reason: 'False representation of skills. Work quality is far below professional standards.',
-    resolution: 'Full refund issued. Seller account under review.',
-    status: 'resolved',
-    created_at: '2025-10-17T15:30:00Z'
-  },
-  {
-    dispute_id: 'DIS-008',
-    booking_id: 'BK-2024-4312',
-    raised_by: 'user-678',
-    raised_by_name: 'Christopher Lee',
-    reason: 'Scope creep - buyer keeps requesting additional work beyond the original agreement.',
-    resolution: null,
-    status: 'open',
-    created_at: '2025-10-16T12:45:00Z'
-  },
-  {
-    dispute_id: 'DIS-009',
-    booking_id: 'BK-2024-4289',
-    raised_by: 'user-912',
-    raised_by_name: 'Lisa Anderson',
-    reason: 'Communication breakdown. Seller stopped responding after receiving payment.',
-    resolution: null,
-    status: 'open',
-    created_at: '2025-10-15T08:30:00Z'
-  },
-  {
-    dispute_id: 'DIS-010',
-    booking_id: 'BK-2024-4256',
-    raised_by: 'user-445',
-    raised_by_name: 'Thomas Wright',
-    reason: 'Intellectual property concerns. Work appears to be plagiarized from another source.',
-    resolution: null,
-    status: 'in_progress',
-    created_at: '2025-10-14T14:15:00Z'
-  }
-];
-
-const dummyOverview: DisputeOverview = {
-  total_disputes: 10,
-  open_disputes: 5,
-  resolved_disputes: 2,
-  in_progress_disputes: 3
-};
+type DisputeDecision = 'refund_buyer' | 'pay_seller';
 
 // Helper function for CSV download
 // const downloadCSV = (data: any[], filename: string) => {
@@ -163,26 +52,42 @@ const dummyOverview: DisputeOverview = {
 
 const DisputesManagement = () => {
   const [disputes, setDisputes] = useState<Dispute[]>([]);
-  const [overview, setOverview] = useState<DisputeOverview | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [selectedDispute, setSelectedDispute] = useState<Dispute | null>(null);
   const [resolutionText, setResolutionText] = useState('');
-  const [newStatus, setNewStatus] = useState<'resolved' | 'rejected'>('resolved');
+  const [decision, setDecision] = useState<DisputeDecision>('refund_buyer');
   const [isSaving, setIsSaving] = useState(false);
 
+  const overview = {
+    total: disputes.length,
+    open: disputes.filter(d => d.status === 'open').length,
+    refunded: disputes.filter(d => d.status === 'resolved').length,
+    paid: disputes.filter(d => d.status === 'rejected').length
+  };
+
+  const loadDisputes = async () => {
+    try {
+      const res = await fetch('/api/disputes');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load disputes');
+      setDisputes(data.disputes);
+      setLoadError('');
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Failed to load disputes');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    // Simulate API fetch
-    setTimeout(() => {
-      setDisputes(dummyDisputes);
-      setOverview(dummyOverview);
-    }, 500);
+    loadDisputes();
   }, []);
 
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'open':
         return <AlertCircle className="w-5 h-5 text-red-500" />;
-      case 'in_progress':
-        return <Clock className="w-5 h-5 text-yellow-500" />;
       case 'resolved':
         return <CheckCircle className="w-5 h-5 text-green-500" />;
       case 'rejected':
@@ -196,8 +101,6 @@ const DisputesManagement = () => {
     switch (status) {
       case 'open':
         return 'bg-red-100 text-red-800 border-red-200';
-      case 'in_progress':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-200';
       case 'resolved':
         return 'bg-green-100 text-green-800 border-green-200';
       case 'rejected':
@@ -218,6 +121,7 @@ const DisputesManagement = () => {
   };
 
   const handleExportDisputes = () => {
+    if (disputes.length === 0) return;
     const exportData = disputes.map(dispute => ({
       'Dispute ID': dispute.dispute_id,
       'Booking ID': dispute.booking_id,
@@ -231,12 +135,11 @@ const DisputesManagement = () => {
   };
 
   const handleExportOverview = () => {
-    if (!overview) return;
     const overviewData = [{
-      'Total Disputes': overview.total_disputes,
-      'Open Disputes': overview.open_disputes,
-      'In Progress': overview.in_progress_disputes,
-      'Resolved Disputes': overview.resolved_disputes
+      'Total Disputes': overview.total,
+      'Open Disputes': overview.open,
+      'Refunded to Buyer': overview.refunded,
+      'Paid to Seller': overview.paid
     }];
     downloadCSV(overviewData, 'disputes_overview');
   };
@@ -249,37 +152,34 @@ const DisputesManagement = () => {
 
     setIsSaving(true);
 
-    // Simulate API call
-    setTimeout(() => {
-      const updatedDisputes = disputes.map(d => 
-        d.dispute_id === selectedDispute.dispute_id
-          ? { ...d, resolution: resolutionText, status: newStatus }
-          : d
-      );
-      
-      setDisputes(updatedDisputes);
-      
-      // Update overview
-      const newOverview = {
-        total_disputes: overview!.total_disputes,
-        open_disputes: updatedDisputes.filter(d => d.status === 'open').length,
-        in_progress_disputes: updatedDisputes.filter(d => d.status === 'in_progress').length,
-        resolved_disputes: updatedDisputes.filter(d => d.status === 'resolved' || d.status === 'rejected').length
-      };
-      setOverview(newOverview);
-      
-      setIsSaving(false);
+    try {
+      const res = await fetch('/api/disputes', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          dispute_id: selectedDispute.dispute_id,
+          decision,
+          resolution: resolutionText.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to resolve dispute');
+
       setSelectedDispute(null);
       setResolutionText('');
-      
-      alert('Resolution saved successfully!');
-    }, 1000);
+      await loadDisputes();
+      alert(decision === 'refund_buyer' ? 'Buyer refunded.' : 'Seller paid.');
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to resolve dispute');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const openDisputeModal = (dispute: Dispute) => {
     setSelectedDispute(dispute);
     setResolutionText(dispute.resolution || '');
-    setNewStatus(dispute.status === 'rejected' ? 'rejected' : 'resolved');
+    setDecision(dispute.status === 'rejected' ? 'pay_seller' : 'refund_buyer');
   };
 
   return (
@@ -307,7 +207,7 @@ const DisputesManagement = () => {
               <h3 className="text-sm font-medium opacity-90">Total Disputes</h3>
               <AlertCircle className="w-5 h-5 opacity-75" />
             </div>
-            <p className="text-3xl font-bold">{overview?.total_disputes || 0}</p>
+            <p className="text-3xl font-bold">{overview.total}</p>
             <p className="text-xs opacity-75 mt-2">All time</p>
           </div>
 
@@ -316,26 +216,26 @@ const DisputesManagement = () => {
               <h3 className="text-sm font-medium opacity-90">Open</h3>
               <AlertCircle className="w-5 h-5 opacity-75" />
             </div>
-            <p className="text-3xl font-bold">{overview?.open_disputes || 0}</p>
+            <p className="text-3xl font-bold">{overview.open}</p>
             <p className="text-xs opacity-75 mt-2">Needs attention</p>
           </div>
 
           <div className="bg-gradient-to-br from-yellow-500 to-yellow-600 p-6 rounded-xl shadow-lg text-white">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-medium opacity-90">In Progress</h3>
+              <h3 className="text-sm font-medium opacity-90">Refunded</h3>
               <Clock className="w-5 h-5 opacity-75" />
             </div>
-            <p className="text-3xl font-bold">{overview?.in_progress_disputes || 0}</p>
-            <p className="text-xs opacity-75 mt-2">Under review</p>
+            <p className="text-3xl font-bold">{overview.refunded}</p>
+            <p className="text-xs opacity-75 mt-2">Coins returned to buyer</p>
           </div>
 
           <div className="bg-gradient-to-br from-green-500 to-green-600 p-6 rounded-xl shadow-lg text-white">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-medium opacity-90">Resolved</h3>
+              <h3 className="text-sm font-medium opacity-90">Paid Out</h3>
               <CheckCircle className="w-5 h-5 opacity-75" />
             </div>
-            <p className="text-3xl font-bold">{overview?.resolved_disputes || 0}</p>
-            <p className="text-xs opacity-75 mt-2">Completed</p>
+            <p className="text-3xl font-bold">{overview.paid}</p>
+            <p className="text-xs opacity-75 mt-2">Coins released to seller</p>
           </div>
         </div>
 
@@ -350,6 +250,12 @@ const DisputesManagement = () => {
             <span>Export All</span>
           </button>
         </div>
+
+        {isLoading && <p className="text-gray-600">Loading disputes...</p>}
+        {loadError && <p className="text-red-600">{loadError}</p>}
+        {!isLoading && !loadError && disputes.length === 0 && (
+          <p className="text-gray-600">No disputes have been raised.</p>
+        )}
 
         {/* Disputes Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -369,7 +275,7 @@ const DisputesManagement = () => {
                     </div>
                   </div>
                   <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${getStatusBadgeClasses(dispute.status)}`}>
-                    {dispute.status.replace('_', ' ').toUpperCase()}
+                    {dispute.status.toUpperCase()}
                   </span>
                 </div>
               </div>
@@ -379,7 +285,7 @@ const DisputesManagement = () => {
                 <div>
                   <p className="text-sm font-medium text-gray-700 mb-1">Raised By</p>
                   <p className="text-gray-900">{dispute.raised_by_name}</p>
-                  <p className="text-xs text-gray-500">{dispute.raised_by}</p>
+                  <p className="text-xs text-gray-500">{dispute.raised_by_email}</p>
                 </div>
 
                 <div>
@@ -444,7 +350,14 @@ const DisputesManagement = () => {
                   <div>
                     <p className="text-sm font-medium text-gray-700">Raised By</p>
                     <p className="text-gray-900">{selectedDispute.raised_by_name}</p>
-                    <p className="text-sm text-gray-500">{selectedDispute.raised_by}</p>
+                    <p className="text-sm text-gray-500">{selectedDispute.raised_by_email}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-700">Gig</p>
+                    <p className="text-gray-900">{selectedDispute.gig_title}</p>
+                    <p className="text-sm text-gray-500">
+                      Buyer: {selectedDispute.buyer_name} · Seller: {selectedDispute.seller_name} · Coins held: {selectedDispute.coins_paid}
+                    </p>
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-700">Created At</p>
@@ -453,7 +366,7 @@ const DisputesManagement = () => {
                   <div>
                     <p className="text-sm font-medium text-gray-700 mb-1">Current Status</p>
                     <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full border ${getStatusBadgeClasses(selectedDispute.status)}`}>
-                      {selectedDispute.status.replace('_', ' ').toUpperCase()}
+                      {selectedDispute.status.toUpperCase()}
                     </span>
                   </div>
                 </div>
@@ -475,41 +388,41 @@ const DisputesManagement = () => {
                     placeholder="Enter your resolution decision and reasoning..."
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-transparent resize-none"
                     rows={5}
-                    disabled={selectedDispute.resolution !== null && selectedDispute.status === 'resolved'}
+                    disabled={selectedDispute.status !== 'open'}
                   />
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700 block mb-2">Resolution Status</label>
+                  <label className="text-sm font-medium text-gray-700 block mb-2">Decision</label>
                   <div className="flex space-x-4">
                     <label className="flex items-center space-x-2 cursor-pointer">
                       <input
                         type="radio"
-                        name="status"
-                        value="resolved"
-                        checked={newStatus === 'resolved'}
-                        onChange={(e) => setNewStatus(e.target.value as 'resolved' | 'rejected')}
+                        name="decision"
+                        value="refund_buyer"
+                        checked={decision === 'refund_buyer'}
+                        onChange={(e) => setDecision(e.target.value as DisputeDecision)}
                         className="w-4 h-4 text-teal-600"
-                        disabled={selectedDispute.resolution !== null && selectedDispute.status === 'resolved'}
+                        disabled={selectedDispute.status !== 'open'}
                       />
-                      <span className="text-sm text-gray-700">Resolved (Issue Fixed)</span>
+                      <span className="text-sm text-gray-700">Refund the buyer in full</span>
                     </label>
                     <label className="flex items-center space-x-2 cursor-pointer">
                       <input
                         type="radio"
-                        name="status"
-                        value="rejected"
-                        checked={newStatus === 'rejected'}
-                        onChange={(e) => setNewStatus(e.target.value as 'resolved' | 'rejected')}
+                        name="decision"
+                        value="pay_seller"
+                        checked={decision === 'pay_seller'}
+                        onChange={(e) => setDecision(e.target.value as DisputeDecision)}
                         className="w-4 h-4 text-teal-600"
-                        disabled={selectedDispute.resolution !== null && selectedDispute.status === 'resolved'}
+                        disabled={selectedDispute.status !== 'open'}
                       />
-                      <span className="text-sm text-gray-700">Rejected (Invalid)</span>
+                      <span className="text-sm text-gray-700">Pay the seller (98%, platform 2%)</span>
                     </label>
                   </div>
                 </div>
 
-                {selectedDispute.resolution === null || selectedDispute.status !== 'resolved' ? (
+                {selectedDispute.status === 'open' ? (
                   <button
                     onClick={handleSaveResolution}
                     disabled={isSaving}
@@ -520,7 +433,7 @@ const DisputesManagement = () => {
                   </button>
                 ) : (
                   <div className="bg-green-100 border border-green-300 rounded-lg p-4 text-center">
-                    <p className="text-green-800 font-medium">✓ This dispute has been resolved</p>
+                    <p className="text-green-800 font-medium">✓ This dispute is closed</p>
                   </div>
                 )}
               </div>
@@ -612,14 +525,14 @@ const Header = ({ currentPage, userProfile }) => {
         <div className="flex items-center space-x-2 sm:space-x-4">
           <h1 className="text-lg sm:text-2xl font-bold text-gray-900 hidden md:block">{currentPage}</h1>
           
-          <a href="/">
+          <Link href="/">
                         <button
                           className="flex items-center space-x-2 px-3 py-2 rounded-xl transition-all duration-200 hover:scale-105"
                           style={{ backgroundColor: '#f3f8f8', color: '#344545' }}
                         >
                           <Home className="w-5 h-5" />
                           
-                        </button></a>
+                        </button></Link>
           
           <div className="relative">
             <button

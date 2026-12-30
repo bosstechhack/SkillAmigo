@@ -78,7 +78,7 @@ const FullScreenBackgroundHero = () => {
             className="font-body text-jet-stream-100 max-w-[48rem] text-lg sm:text-xl md:text-2xl mt-8 leading-relaxed font-medium"
             style={{ textShadow: '3px 3px 12px rgba(0,0,0,0.9)' }}
           >
-            India's premier hyperlocal skill-sharing platform connecting communities through knowledge and opportunity. 
+            India&apos;s premier hyperlocal skill-sharing platform connecting communities through knowledge and opportunity. 
             <span className="text-jet-stream-200/80 block mt-2 text-base sm:text-lg">
               Discover talents in your neighborhood and monetize your skills locally.
             </span>

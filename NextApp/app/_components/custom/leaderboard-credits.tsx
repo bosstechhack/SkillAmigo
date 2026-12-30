@@ -1194,7 +1194,7 @@ export default function LeaderboardCredits() {
 
                   <div className="space-y-2 sm:space-y-3">
                     <div className="flex justify-between text-xs sm:text-sm">
-                      <span className="text-gray-300">This Month's Earnings</span>
+                      <span className="text-gray-300">This Month&apos;s Earnings</span>
                       <motion.span 
                         className="text-green-400 font-semibold"
                         animate={{ opacity: monthlyEarnings === 420 ? [1, 0.7, 1] : 1 }}

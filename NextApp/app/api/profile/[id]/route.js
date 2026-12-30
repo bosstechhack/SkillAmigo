@@ -2,7 +2,7 @@
 // import pool from "../../db";
 // import { NextResponse } from "next/server";
 // import { getServerSession } from "next-auth";
-// import { authOptions } from "../../auth/[...nextauth]/route";
+// import { authOptions } from "../../../lib/auth";
 
 // export async function GET(req, { params }) {
 //   const { id } = params; // userId
@@ -110,7 +110,7 @@
 import pool from "../../db";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "../../auth/[...nextauth]/route";
+import { authOptions } from "../../../lib/auth";
 
 export async function GET(req, { params }) {
   const { id } = await params; // userId

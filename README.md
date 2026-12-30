@@ -75,7 +75,7 @@ The browser calls the AI-backend directly (`NEXT_PUBLIC_BACKEND_URL`), and the u
 
 ### Data model
 
-The schema is in `NextApp/migrations/1755539406310_init-schema.js` (node-pg-migrate). All primary keys are UUIDs from `gen_random_uuid()`.
+The schema is in `NextApp/migrations/1755539406310_init-schema.js` (node-pg-migrate). A second migration, `1798646400000_platform-account.js`, adds the account that receives the 2% platform fee. All primary keys are UUIDs from `gen_random_uuid()`.
 
 | Table | Purpose |
 |---|---|
@@ -143,11 +143,11 @@ Auth column: **none** = no session check, **session** = any signed-in user, **ow
 | Method | Path | Auth | What it does |
 |---|---|---|---|
 | GET, POST | `/api/auth/[...nextauth]` | n/a | Google OAuth and session (NextAuth) |
-| GET | `/api/users` | none | All user rows |
-| POST | `/api/users` | none | Insert a user |
+| GET | `/api/users` | admin | All user rows |
+| POST | `/api/users` | admin | Insert a user |
 | PUT | `/api/users/profile` | session | Update own profile, upload picture, sync to Pinecone |
 | GET | `/api/profile/[id]` | session | Profile with gigs, reviews and bookings |
-| GET | `/api/fetchuser` | none | User list for the admin table |
+| GET | `/api/fetchuser` | admin | User list for the admin table |
 | DELETE | `/api/deleteuser?id=` | admin | Delete a user |
 | GET | `/api/gigs` | none (session optional) | All gigs, flags the ones the caller has an active booking on |
 | POST | `/api/gigs` | session | Create a gig (Cloudinary, then Pinecone) |
@@ -168,6 +168,7 @@ Auth column: **none** = no session check, **session** = any signed-in user, **ow
 | GET | `/api/user-booked-gigs` | session | Bookings made as a buyer |
 | POST | `/api/completion-details` | owner (seller) | Submit or update proof of work on a confirmed booking |
 | GET | `/api/completion-details/[bookingId]` | owner (buyer or seller) | Read proof of work |
+| GET | `/api/disputes` | admin | List all disputes with buyer, seller, gig and coins |
 | POST | `/api/disputes` | owner (buyer or seller) | Dispute a confirmed booking, sets it to `disputed` |
 | PATCH | `/api/disputes` | admin | Resolve a dispute: refund the buyer or pay the seller |
 | POST | `/api/reviews` | owner (buyer of a completed booking) | Add a review (fires the rating and merit trigger) |
@@ -368,7 +369,7 @@ Seed Pinecone once (optional): `GET http://localhost:8000/rag-upload123098` for 
 cd NextApp
 npm install
 # create NextApp/.env.local (see Environment variables above)
-npm run migrate:up                # creates all tables, types, triggers and indexes
+npm run migrate:up                # creates all tables, types, triggers, indexes and the platform account
 npm run dev
 ```
 Open `http://localhost:3000`. The AI agents are at `/ai-agent`.

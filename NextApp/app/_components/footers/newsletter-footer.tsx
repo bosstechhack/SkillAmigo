@@ -60,13 +60,13 @@ export const NewsletterFooter = () => {
         {/* Logo and platform information section */}
         <div className="mb-10 flex flex-col items-start justify-between gap-10 border-b border-jet-stream-400/20 pb-10 sm:mb-16 sm:pb-12 md:flex-row">
           <div className="w-full max-w-full sm:max-w-sm">
-            <a href="/" className="inline-block mb-6">
+            <Link href="/" className="inline-block mb-6">
               <h2 className="text-2xl font-bold font-display text-white">
                 SkillAmigo
               </h2>
-            </a>
+            </Link>
             <p className="mb-8 text-base text-gray-300 font-body">
-              India's premier hyperlocal skill-sharing platform connecting neighbors for learning, earning, and growing together. Build skills, earn credits, and strengthen communities.
+              India&apos;s premier hyperlocal skill-sharing platform connecting neighbors for learning, earning, and growing together. Build skills, earn credits, and strengthen communities.
             </p>
 
             {/* Contact Information */}
@@ -167,7 +167,7 @@ export const NewsletterFooter = () => {
       {isHelpOpen && (
         <div className="fixed bottom-20 right-6 z-40 rounded-sm bg-jet-stream-975 border border-jet-stream-400/20 p-4 shadow-xl max-w-xs">
           <p className="text-sm text-white font-body mb-2">
-            Need help? We're here for you!
+            Need help? We&apos;re here for you!
           </p>
           <p className="text-xs text-gray-300 font-body">
             Chat with <span className="text-orange-400 hover:underline"><Link href="/ai-agent">Ai-agent</Link></span> or browse our FAQs section for quick answers.

@@ -1,6 +1,6 @@
 import pool from '../db'; // adjust relative path as needed
 import { getServerSession } from 'next-auth';
-import { authOptions } from '../auth/[...nextauth]/route';
+import { authOptions } from '../../lib/auth';
 
 export async function POST(request) {
   const session = await getServerSession(authOptions);

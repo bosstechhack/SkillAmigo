@@ -2,7 +2,8 @@
 import pool from "../../../db";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "../../../auth/[...nextauth]/route";
+import { authOptions } from "../../../../lib/auth";
+import { PLATFORM_ACCOUNT_ID } from "../../../../lib/platform";
 
 export async function PATCH(req, context) {
   const params = await context.params; // await here
@@ -54,7 +55,6 @@ export async function PATCH(req, context) {
       let adminFee = 0;
       let sellerfee = 0;
       let cancelBy = userId === seller_id ? "seller" : "buyer";
-      const admin_id = "42f1519e-c88f-4ed7-8675-51b6f5d94d5b"
 
       if (cancelBy === "buyer" && status === "confirmed") {
 
@@ -76,12 +76,12 @@ export async function PATCH(req, context) {
         );
         await client.query(
           `UPDATE users SET balance = balance + $1 WHERE user_id = $2`,
-          [adminFee, admin_id]
+          [adminFee, PLATFORM_ACCOUNT_ID]
         );
         await client.query(
           `INSERT INTO transactions (user_id, seller_id, type, amount)
        VALUES ($1, $2, 'commission', $3)`,
-          [buyer_id, admin_id, adminFee]
+          [buyer_id, PLATFORM_ACCOUNT_ID, adminFee]
         );
         // Refund buyer
         await client.query(

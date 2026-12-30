@@ -84,14 +84,14 @@ const Header = ({ user, onLogout, onHome }) => {
       <div className="px-4 sm:px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-1 ml-16 lg:ml-0">
-            <a href="/">
+            <Link href="/">
               <button
                 className="flex items-center space-x-2 px-3 py-2 rounded-xl transition-all duration-200 hover:scale-105"
                 style={{ backgroundColor: '#f3f8f8', color: '#344545' }}
               >
                 <Home className="w-5 h-5" />
                 <span className="font-semibold hidden sm:block">Home</span>
-              </button></a>
+              </button></Link>
             <div className="flex items-center space-x-1">
               <div className="w-7 h-7 sm:w-10 sm:h-10 rounded-full flex items-center justify-center"
                 style={{ background: 'linear-gradient(135deg, #344545 0%, #558581 100%)' }}>
@@ -250,12 +250,12 @@ const Sidebar = ({ activeSection, setActiveSection, isOpen, setIsOpen }) => {
                     }}
                     onMouseEnter={(e) => {
                       if (!isActive) {
-                        e.target.style.backgroundColor = '#405e5e';
+                        e.currentTarget.style.backgroundColor = '#405e5e';
                       }
                     }}
                     onMouseLeave={(e) => {
                       if (!isActive) {
-                        e.target.style.backgroundColor = 'transparent';
+                        e.currentTarget.style.backgroundColor = 'transparent';
                       }
                     }}
                     aria-current={isActive ? 'page' : undefined}
@@ -539,7 +539,7 @@ const Overview = ({ loading: propLoading = false }) => {
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    label={({ name, percent }) => `${name} ${(Number(percent) * 100).toFixed(0)}%`}
                     outerRadius={90}
                     fill="#8884d8"
                     dataKey="value"
@@ -3140,12 +3140,12 @@ const AddCoins = ({ currentBalance, onAddCoins }) => {
                 className="p-3 sm:p-4 rounded-xl text-center font-semibold transition-all duration-200 disabled:opacity-50 text-sm sm:text-base hover:scale-105"
                 style={{ backgroundColor: "#f3f8f8", color: "#344545" }}
                 onMouseEnter={(e) => {
-                  e.target.style.backgroundColor = "#558581";
-                  e.target.style.color = "white";
+                  e.currentTarget.style.backgroundColor = "#558581";
+                  e.currentTarget.style.color = "white";
                 }}
                 onMouseLeave={(e) => {
-                  e.target.style.backgroundColor = "#f3f8f8";
-                  e.target.style.color = "#344545";
+                  e.currentTarget.style.backgroundColor = "#f3f8f8";
+                  e.currentTarget.style.color = "#344545";
                 }}
               >
                 {coins} Coins
@@ -3358,12 +3358,12 @@ const RedeemCoins = ({ currentBalance, onRedeemCoins }) => {
                   backgroundColor: '#f3f8f8'
                 }}
                 onFocus={(e) => {
-                  e.target.style.borderColor = '#ff6b35';
-                  e.target.style.boxShadow = '0 0 0 3px rgba(255, 107, 53, 0.1)';
+                  e.currentTarget.style.borderColor = '#ff6b35';
+                  e.currentTarget.style.boxShadow = '0 0 0 3px rgba(255, 107, 53, 0.1)';
                 }}
                 onBlur={(e) => {
-                  e.target.style.borderColor = '#bbd3d0';
-                  e.target.style.boxShadow = 'none';
+                  e.currentTarget.style.borderColor = '#bbd3d0';
+                  e.currentTarget.style.boxShadow = 'none';
                 }}
               >
                 <option value="bank">Bank Transfer</option>
@@ -3386,12 +3386,12 @@ const RedeemCoins = ({ currentBalance, onRedeemCoins }) => {
                     backgroundColor: '#f3f8f8'
                   }}
                   onFocus={(e) => {
-                    e.target.style.borderColor = '#ff6b35';
-                    e.target.style.boxShadow = '0 0 0 3px rgba(255, 107, 53, 0.1)';
+                    e.currentTarget.style.borderColor = '#ff6b35';
+                    e.currentTarget.style.boxShadow = '0 0 0 3px rgba(255, 107, 53, 0.1)';
                   }}
                   onBlur={(e) => {
-                    e.target.style.borderColor = '#bbd3d0';
-                    e.target.style.boxShadow = 'none';
+                    e.currentTarget.style.borderColor = '#bbd3d0';
+                    e.currentTarget.style.boxShadow = 'none';
                   }}
                 />
                 {amount && (
@@ -3484,10 +3484,10 @@ const HelpFAQs = () => {
                 className="w-full px-4 sm:px-6 py-4 text-left font-semibold rounded-xl transition-colors duration-200"
                 style={{ color: '#344545' }}
                 onMouseEnter={(e) => {
-                  e.target.style.backgroundColor = '#f3f8f8';
+                  e.currentTarget.style.backgroundColor = '#f3f8f8';
                 }}
                 onMouseLeave={(e) => {
-                  e.target.style.backgroundColor = 'transparent';
+                  e.currentTarget.style.backgroundColor = 'transparent';
                 }}
                 aria-expanded={openFAQ === index}
               >
@@ -3521,7 +3521,7 @@ const HelpFAQs = () => {
         <div className="relative z-10">
           <h3 className="text-lg font-semibold mb-2" style={{ color: '#344545' }}>Need More Help?</h3>
           <p className="mb-4 text-sm sm:text-base" style={{ color: '#405e5e' }}>
-            Can't find what you're looking for? Our support team is here to help!
+            Can&apos;t find what you&apos;re looking for? Our support team is here to help!
           </p>
           <button className="text-white px-6 py-3 rounded-xl font-semibold hover:scale-105 transition-all duration-200"
             style={{ backgroundColor: '#558581' }}>
@@ -3546,22 +3546,22 @@ const Footer = () => {
             <a href="#"
               className="text-xs sm:text-sm transition-colors duration-200 hover:underline"
               style={{ color: '#719f9a' }}
-              onMouseEnter={(e) => e.target.style.color = '#558581'}
-              onMouseLeave={(e) => e.target.style.color = '#719f9a'}>
+              onMouseEnter={(e) => e.currentTarget.style.color = '#558581'}
+              onMouseLeave={(e) => e.currentTarget.style.color = '#719f9a'}>
               Privacy Policy
             </a>
             <a href="#"
               className="text-xs sm:text-sm transition-colors duration-200 hover:underline"
               style={{ color: '#719f9a' }}
-              onMouseEnter={(e) => e.target.style.color = '#558581'}
-              onMouseLeave={(e) => e.target.style.color = '#719f9a'}>
+              onMouseEnter={(e) => e.currentTarget.style.color = '#558581'}
+              onMouseLeave={(e) => e.currentTarget.style.color = '#719f9a'}>
               Terms of Service
             </a>
             <a href="#"
               className="text-xs sm:text-sm transition-colors duration-200 hover:underline"
               style={{ color: '#719f9a' }}
-              onMouseEnter={(e) => e.target.style.color = '#558581'}
-              onMouseLeave={(e) => e.target.style.color = '#719f9a'}>
+              onMouseEnter={(e) => e.currentTarget.style.color = '#558581'}
+              onMouseLeave={(e) => e.currentTarget.style.color = '#719f9a'}>
               Support
             </a>
           </div>
@@ -3589,7 +3589,7 @@ const UserDashboard = () => {
 
   useEffect(() => {
     if (session?.user?.balance !== undefined) {
-      setCoinBalance(session.user.balance);
+      setCoinBalance(Number(session.user.balance));
     }
   }, [session]);
   useEffect(() => {
@@ -3677,11 +3677,11 @@ const UserDashboard = () => {
       case 'post-gig':
         return <PostGigForm onSubmit={handlePostGig} />;
       case 'my-gigs':
-        return <MyGigs loading={loading} />;
+        return <MyGigs />;
       case 'my-bookings':
         return <MyBookings loading={loading} />;
       case 'BookedGigs':
-        return <BookedGigs loading={loading} />;
+        return <BookedGigs />;
       case 'profile':
         return <ProfileSettings user={user} onSave={handleSaveProfile} />;
       case 'add-coins':

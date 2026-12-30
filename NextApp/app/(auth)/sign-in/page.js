@@ -2,8 +2,6 @@
 import React, { useState, useEffect } from 'react';
 import { FaGoogle, FaGithub, FaFacebookF } from "react-icons/fa";
 import { FaLinkedinIn } from "react-icons/fa6";
-import GradientOrb from '@/app/_components/gradientBack';
-import FloatingElement from '@/app/_components/floatingElement';
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from 'next/navigation';
 

@@ -1,8 +1,19 @@
 import { NextResponse } from "next/server";
 import pool from "../db";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../../lib/auth";
 
 export async function GET() {
   try {
+    // Admin only: the list contains emails and balances
+    const session = await getServerSession(authOptions);
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+    if (session.user.role !== "admin") {
+      return NextResponse.json({ error: "Admins only" }, { status: 403 });
+    }
+
     const usersResult = await pool.query(`
       SELECT
         user_id,

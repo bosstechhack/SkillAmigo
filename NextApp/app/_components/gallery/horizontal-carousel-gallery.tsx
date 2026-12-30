@@ -572,7 +572,7 @@ const CommunityStoriesCarousel = ({
                       {/* Success Story Quote */}
                       <div className="flex-1 mb-3 sm:mb-4">
                         <p className="text-jet-stream-700 font-body text-sm sm:text-base leading-relaxed italic line-clamp-4 sm:line-clamp-none">
-                          "{item.story}"
+                          &quot;{item.story}&quot;
                         </p>
                       </div>
 

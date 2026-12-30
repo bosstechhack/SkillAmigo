@@ -412,7 +412,7 @@ export default function AboutPage() {
             About SkillAmigo
           </h1>
           <p className="text-xl sm:text-2xl md:text-3xl text-jet-stream-700 mb-6 leading-relaxed ">
-            India's pioneering hyperlocal skill-sharing platform connecting communities through technology.
+            India&apos;s pioneering hyperlocal skill-sharing platform connecting communities through technology.
           </p>
           <p className="text-lg sm:text-xl text-jet-stream-600 max-w-3xl mx-auto  delay-200">
             Empowering every society to discover, share, and monetize skills within their neighborhood.
@@ -610,7 +610,7 @@ export default function AboutPage() {
         
         <div className="relative max-w-5xl mx-auto text-center">
           <h2 className="font-display text-3xl sm:text-4xl md:text-6xl font-bold mb-8 sm:mb-12 bg-gradient-to-r from-jet-stream-900 via-jet-stream-700 to-orange-600 bg-clip-text text-transparent leading-tight">
-            Together, we're building the future of hyperlocal communities in India.
+            Together, we&apos;re building the future of hyperlocal communities in India.
           </h2>
           
           <p className="text-lg sm:text-xl md:text-2xl text-jet-stream-700 mb-12 sm:mb-16 max-w-4xl mx-auto leading-relaxed">

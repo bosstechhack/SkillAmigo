@@ -7,6 +7,7 @@ import React, { useState, useEffect } from "react";
 import { useSession, signIn, signOut } from "next-auth/react";
 import { cn } from "../../lib/utils";
 import Image from "next/image";
+import Link from "next/link";
 
 import { Button } from "../ui/button";
 import {
@@ -149,7 +150,7 @@ const FullwidthIconNavbar = ({
         {/* Desktop Menu */}
         <nav className="hidden lg:flex justify-between items-center py-4">
           {/* Logo */}
-          <a
+          <Link
             href="/"
             className="flex items-center gap-1 group transition-transform duration-200 hover:scale-105"
           >
@@ -163,7 +164,7 @@ const FullwidthIconNavbar = ({
             <span className="text-xl font-display font-semibold tracking-tight text-jet-stream-100 group-hover:text-saffron transition-colors duration-200">
               SkillAmigo
             </span>
-          </a>
+          </Link>
 
           {/* Navigation Links */}
           <div className="flex items-center gap-8 xl:gap-10">
@@ -353,7 +354,7 @@ const FullwidthIconNavbar = ({
 
         {/* Tablet Menu */}
         <div className="hidden md:flex lg:hidden justify-between items-center py-4">
-          <a
+          <Link
             href="/"
             className="flex items-center gap-1 group transition-transform duration-200 hover:scale-105"
           >
@@ -367,7 +368,7 @@ const FullwidthIconNavbar = ({
             <span className="text-xl font-display font-semibold tracking-tight text-jet-stream-100 group-hover:text-saffron transition-colors duration-200">
               SkillAmigo
             </span>
-          </a>
+          </Link>
 
           <div className="flex items-center gap-6">
             {menu.slice(0, 2).map((item) => (
@@ -399,7 +400,7 @@ const FullwidthIconNavbar = ({
             <SheetContent className="bg-jet-stream-975/98 backdrop-blur-lg border-jet-stream-400/30 w-80 flex flex-col">
               <SheetHeader className="border-b border-jet-stream-400/20 pb-4 mb-6">
                 <SheetTitle className="flex justify-center">
-                  <a href="/" className="flex items-center gap-1 group">
+                  <Link href="/" className="flex items-center gap-1 group">
                     <Image
   src="/skill_logo.svg"
   alt="Logo"
@@ -410,7 +411,7 @@ const FullwidthIconNavbar = ({
                     <span className="text-xl font-display font-semibold tracking-tight text-jet-stream-100 group-hover:text-saffron transition-colors duration-200">
                       SkillAmigo
                     </span>
-                  </a>
+                  </Link>
                 </SheetTitle>
               </SheetHeader>
               <div className="flex flex-col flex-1 justify-between">
@@ -464,7 +465,7 @@ const FullwidthIconNavbar = ({
 
         {/* Mobile Menu */}
         <div className="flex md:hidden items-center justify-between py-3">
-          <a
+          <Link
             href="/"
             className="flex items-center gap-1 group transition-transform duration-200 hover:scale-105"
           >
@@ -478,7 +479,7 @@ const FullwidthIconNavbar = ({
             <span className="text-lg font-display font-semibold tracking-tight text-jet-stream-100 group-hover:text-saffron transition-colors duration-200">
               SkillAmigo
             </span>
-          </a>
+          </Link>
 
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
             <SheetTrigger asChild>
@@ -512,7 +513,7 @@ const FullwidthIconNavbar = ({
 
               <SheetHeader className="border-b border-jet-stream-400/20 p-6 pb-4 pt-16">
                 <SheetTitle className="flex justify-center">
-                  <a href="/" className="flex items-center gap-1 group" onClick={() => setIsOpen(false)}>
+                  <Link href="/" className="flex items-center gap-1 group" onClick={() => setIsOpen(false)}>
                     <Image
   src="/skill_logo.svg"
   alt="Logo"
@@ -523,7 +524,7 @@ const FullwidthIconNavbar = ({
                     <span className="text-xl font-display font-semibold tracking-tight text-jet-stream-100 group-hover:text-saffron transition-colors duration-200">
                       SkillAmigo
                     </span>
-                  </a>
+                  </Link>
                 </SheetTitle>
               </SheetHeader>
 

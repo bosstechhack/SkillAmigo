@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]/route"; // adjust path
+import { authOptions } from "../../lib/auth"; // adjust path
 import pool from "../db";
 
 export async function GET() {

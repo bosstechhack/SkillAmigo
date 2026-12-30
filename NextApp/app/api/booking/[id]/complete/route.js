@@ -2,7 +2,8 @@
 import pool from "../../../db";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "../../../auth/[...nextauth]/route";
+import { authOptions } from "../../../../lib/auth";
+import { PLATFORM_ACCOUNT_ID } from "../../../../lib/platform";
 
 export async function PATCH(req, context) {
      const params  = await context.params;  // await the context to get params
@@ -49,7 +50,6 @@ export async function PATCH(req, context) {
       // Calculate admin fee (2%)
       const adminFee = coins_paid * 0.02;
       const sellerAmount = coins_paid - adminFee;
-      const admin_id="42f1519e-c88f-4ed7-8675-51b6f5d94d5b"
 
       // Transfer funds to seller
       await client.query(
@@ -59,7 +59,7 @@ export async function PATCH(req, context) {
       //transfer to admin
       await client.query(
         `UPDATE users SET balance = balance + $1 WHERE user_id = $2`,
-        [adminFee, admin_id]
+        [adminFee, PLATFORM_ACCOUNT_ID]
       );
 
       // Log seller credit transaction
@@ -73,7 +73,7 @@ export async function PATCH(req, context) {
       await client.query(
         `INSERT INTO transactions (user_id, seller_id, type, amount)
          VALUES ($1, NULL, 'commission', $2)`,
-        [admin_id, adminFee]
+        [PLATFORM_ACCOUNT_ID, adminFee]
       );
 
       // Update booking status

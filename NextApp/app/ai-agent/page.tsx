@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { CheckCircle, User  } from "lucide-react";
 import { Mail, Phone, Star, MapPin, Tag } from "lucide-react";
 import { useRouter } from 'next/navigation';
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { 
   Menu, 
@@ -331,14 +332,14 @@ const Header = ({ activeAgent, onNewChat, onToggleSidebar }) => {
         
         {/* Actions */}
         <div className='flex items-center gap-2'>
-        <a href="/">
+        <Link href="/">
               <button
                 className="flex items-center space-x-2 px-3 py-2 rounded-xl transition-all duration-200 hover:scale-105"
                 style={{ backgroundColor: '#f3f8f8', color: '#344545' }}
               >
                 <Home className="w-5 h-5" />
                 <span className="font-semibold hidden sm:block">Home</span>
-              </button></a>
+              </button></Link>
         <button
           onClick={onNewChat}
           className="flex items-center space-x-2 px-4 py-2 text-white rounded-lg transition-colors"

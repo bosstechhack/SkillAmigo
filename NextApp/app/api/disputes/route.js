@@ -3,9 +3,41 @@
 import pool from '../db';
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from '../auth/[...nextauth]/route';
+import { authOptions } from '../../lib/auth';
+import { PLATFORM_ACCOUNT_ID } from '../../lib/platform';
 
 const PLATFORM_FEE = 0.02;
+
+// Admin list of all disputes, open ones first.
+export async function GET() {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (session.user.role !== 'admin') {
+      return NextResponse.json({ error: 'Admins only' }, { status: 403 });
+    }
+
+    const { rows } = await pool.query(
+      `SELECT d.dispute_id, d.booking_id, d.reason, d.resolution, d.status, d.created_at,
+              r.name AS raised_by_name, r.email AS raised_by_email,
+              buyer.name AS buyer_name, seller.name AS seller_name,
+              g.title AS gig_title, b.coins_paid
+       FROM disputes d
+       JOIN bookings b ON b.booking_id = d.booking_id
+       JOIN gigs g ON g.gig_id = b.gig_id
+       JOIN users r ON r.user_id = d.raised_by
+       JOIN users buyer ON buyer.user_id = b.buyer_id
+       JOIN users seller ON seller.user_id = b.seller_id
+       ORDER BY (d.status = 'open') DESC, d.created_at DESC`
+    );
+    return NextResponse.json({ disputes: rows });
+  } catch (error) {
+    console.error('Error fetching disputes:', error);
+    return NextResponse.json({ error: 'Failed to fetch disputes' }, { status: 500 });
+  }
+}
 
 // Buyer or seller raises a dispute on a paid (confirmed) booking.
 // The coins stay held until an admin resolves it with PATCH below.
@@ -83,7 +115,6 @@ export async function PATCH(req) {
     return NextResponse.json({ error: 'Admins only' }, { status: 403 });
   }
 
-  const adminId = session.user.id;
   const { dispute_id, decision, resolution } = await req.json();
 
   if (!dispute_id || !['refund_buyer', 'pay_seller'].includes(decision)) {
@@ -153,12 +184,12 @@ export async function PATCH(req) {
       if (fee > 0) {
         await client.query(
           `UPDATE users SET balance = balance + $1 WHERE user_id = $2`,
-          [fee, adminId]
+          [fee, PLATFORM_ACCOUNT_ID]
         );
         await client.query(
           `INSERT INTO transactions (user_id, seller_id, type, amount)
            VALUES ($1, NULL, 'commission', $2)`,
-          [adminId, fee]
+          [PLATFORM_ACCOUNT_ID, fee]
         );
       }
       await client.query(

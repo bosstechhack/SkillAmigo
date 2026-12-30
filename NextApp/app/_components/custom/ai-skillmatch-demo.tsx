@@ -129,7 +129,7 @@ export default function AISkillMatchDemo() {
     }, 500)
   }
 
-  const Button = ({ children, onClick, variant = "default", size = "default", className = "", ...props }) => {
+  const Button = ({ children, onClick = undefined, variant = "default", size = "default", className = "", ...props }) => {
     const baseClasses = "inline-flex items-center justify-center font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none"
     
     const variants = {
